@@ -305,7 +305,7 @@ input,select{font-family:inherit;font-size:14px}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
 <style>
-:root{--navy:#5262B0;--teal:#4F5FAD;--teal-bg:#F1F3FB;--teal-bd:#D9DEF3;--orange:#F4A58C;--r:14px;
+:root{--navy:#5262B0;--teal:#4F5FAD;--teal-bg:#F1F3FB;--teal-bd:#D9DEF3;--orange:#E04E36;--r:14px;
   --g1:#F7F8FC}
 body{font-family:'Nunito','Trebuchet MS','Segoe UI',sans-serif}
 .logo{font-family:'Fredoka','Nunito',sans-serif;font-size:22px;letter-spacing:0}
@@ -328,7 +328,7 @@ body{font-family:'Nunito','Trebuchet MS','Segoe UI',sans-serif}
 .minimo-bar{color:#3F4C8F}
 .btn-cart{background:#F6C3B1;color:#4A2414}
 .btn-cart:hover{background:#F1B29C}
-.btn-add{background:#5262B0}
+.btn-add{background:#3F4DA0;font-weight:800}
 .btn-add:hover{background:#6676C2}
 .ribbon-oferta{background:#E58F88;color:#fff}
 .btn-oferta{color:#B5605A;border-color:#E9B3AE}
@@ -353,6 +353,16 @@ body{font-family:'Nunito','Trebuchet MS','Segoe UI',sans-serif}
 .btn-oferta{color:#D9482F;border:1.5px solid #E9573F;font-weight:800;background:#fff}
 .btn-oferta:hover{background:#FFF1EC}
 .btn-oferta.active{background:#E9573F;color:#fff;border-color:#E9573F}
+
+.btn-primary,.btn-confirmar{background:#E04E36;color:#fff;font-weight:800;letter-spacing:.2px;box-shadow:0 3px 10px rgba(224,78,54,.35)}
+.btn-primary:hover,.btn-confirmar:hover{background:#C63F29}
+.btn-primary:disabled,.btn-confirmar:disabled{background:#B9BDC9;box-shadow:none;cursor:not-allowed;opacity:1}
+.step.active{background:#E04E36}
+.btn-secondary{background:#fff;color:#3F4C8F;border:1.5px solid #5262B0;font-weight:700}
+.btn-secondary:hover{background:#EEF1FB}
+.btn-add:hover{background:#5262B0}
+.cart-badge{color:#E04E36;font-weight:800}
+select#nw-barrio,select#ed-barrio{width:100%;padding:10px 12px;border:1px solid #C9CFE8;border-radius:10px;font-size:14px;background:#fff;color:#1D2433}
 </style>
 </head>
 <body>
@@ -1256,8 +1266,10 @@ function abrirModalCliente(){
       </div>
       <div class="field"><label>Nombre y apellido</label>
         <input id="ed-razon" value="${escH(clienteData.razon)}"></div>
-      <div class="field"><label>Dirección de entrega</label>
-        <input id="ed-dir" value="${escH(clienteData.direccion)}"></div>
+      <div class="field"><label>Barrio</label>
+        <select id="ed-barrio">${barrioOpts(dirParse(clienteData.direccion).barrio)}</select></div>
+      <div class="field"><label>Manzana y Lote</label>
+        <input id="ed-dir" value="${escH(dirParse(clienteData.direccion).mz)}"></div>
       <div class="field"><label>Teléfono / WhatsApp</label>
         <input id="ed-tel" value="${escH(clienteData.telefono)}"></div>
       <div class="field"><label>Email (te enviamos el pedido en PDF)</label>
@@ -1342,13 +1354,21 @@ async function buscarCliente(){
   btn.disabled=false;btn.innerHTML=txtBtn;
 }
 
+
+const BARRIOS = ["Causana", "Estación del Carmen", "La Arbolada", "Las Cañitas", "Tejas 4", "Valle del Golf"];
+function barrioOpts(sel){return '<option value="">Elegí tu barrio…</option>'+BARRIOS.map(b=>'<option value="'+b+'"'+(b===sel?' selected':'')+'>'+b+'</option>').join('');}
+function dirParse(d){d=String(d||'');for(const b of BARRIOS){if(d.indexOf(b+' · ')===0)return{barrio:b,mz:d.slice(b.length+3)};}return{barrio:'',mz:d};}
+function dirJoin(b,m){b=String(b||'').trim();m=String(m||'').trim();return(b&&m)?(b+' · '+m):'';}
+
 function mostrarFormDatos(){
   document.getElementById('mc-title').textContent='Cliente nuevo';
   document.getElementById('mc-body').innerHTML=`
     <div class="field"><label>Nombre y apellido *</label>
       <input id="nw-razon" placeholder="Ej: Juan Pérez"></div>
-    <div class="field"><label>Dirección de entrega *</label>
-      <input id="nw-dir" placeholder="Calle y número, barrio, lote o manzana"></div>
+    <div class="field"><label>Barrio *</label>
+      <select id="nw-barrio">${barrioOpts('')}</select></div>
+    <div class="field"><label>Manzana y Lote *</label>
+      <input id="nw-dir" placeholder="Ej: Manzana 12, Lote 5"></div>
     <div class="field"><label>Teléfono / WhatsApp * (con característica)</label>
       <input id="nw-tel" placeholder="Ej: 351-1234567" type="tel">
       <span class="field-hint">Lo vas a usar junto con tu código para identificarte.</span></div>
@@ -1357,7 +1377,7 @@ function mostrarFormDatos(){
       <label style="display:flex;gap:8px;align-items:center;font-size:12px;color:var(--g5);margin:-4px 0 12px">
         <input type="checkbox" id="nw-email-sinmail" style="width:auto" 
           onchange="document.getElementById('nw-email').disabled=this.checked;if(this.checked)document.getElementById('nw-email').value=''">
-        El cliente no tiene email</label>
+        No tengo email</label>
     <div id="form-alert"></div>
     <button class="btn-primary" id="btn-reg" onclick="registrar()">Registrarme y empezar a pedir →</button>
     <button class="btn-secondary" onclick="abrirModalCliente()">← Volver</button>`;
@@ -1365,16 +1385,16 @@ function mostrarFormDatos(){
 
 async function registrar(){
   const razon=document.getElementById('nw-razon').value.trim();
-  const dir=document.getElementById('nw-dir').value.trim();
+  const dir=dirJoin(document.getElementById('nw-barrio').value,document.getElementById('nw-dir').value);
   const tel=document.getElementById('nw-tel').value.trim();
   const sinMail=document.getElementById('nw-email-sinmail').checked;
   const email=sinMail?'':document.getElementById('nw-email').value.trim();
   const al=document.getElementById('form-alert');
   if(!razon||!dir||!tel){
-    al.innerHTML='<div class="alert alert-err">Completá los campos obligatorios (*)</div>';return;
+    al.innerHTML='<div class="alert alert-err">Completá los campos obligatorios (*): elegí tu barrio e indicá manzana y lote.</div>';return;
   }
   if(!sinMail&&!emailOk(email)){
-    al.innerHTML='<div class="alert alert-err">Ingresá un email válido o marcá "El cliente no tiene email".</div>';return;
+    al.innerHTML='<div class="alert alert-err">Ingresá un email válido o marcá "No tengo email".</div>';return;
   }
   const btn=document.getElementById('btn-reg');
   btn.disabled=true;btn.innerHTML='<span class="spinner"></span>Registrando...';
@@ -1423,7 +1443,7 @@ async function registrar(){
 async function guardarEdicion(){
   const nuevo={...clienteData,
     razon:document.getElementById('ed-razon').value.trim(),
-    direccion:document.getElementById('ed-dir').value.trim(),
+    direccion:dirJoin(document.getElementById('ed-barrio').value,document.getElementById('ed-dir').value),
     telefono:document.getElementById('ed-tel').value.trim(),
     email:document.getElementById('ed-email').value.trim()};
   const al=document.getElementById('ed-alert');
@@ -1485,7 +1505,7 @@ async function abrirModalPedido(){
       <label style="display:flex;gap:8px;align-items:center;font-size:12px;color:var(--g5);margin:-4px 0 12px">
         <input type="checkbox" id="ped-email-sinmail" style="width:auto" ${clienteData.email?'':'checked'}
           onchange="document.getElementById('ped-email').disabled=this.checked;if(this.checked)document.getElementById('ped-email').value=''">
-        El cliente no tiene email</label>
+        No tengo email</label>
     <div class="ped-entrega" id="ped-entrega">${(window._entregaMostrada=cicloEntrega().iso,"")}📦 <b>Entrega: ${cicloEntrega().txt}</b><br><span style="font-size:12px">Los pedidos realizados hasta el domingo 23:59 se entregan ese día. Cierra en ${cicloRestanteTxt(cicloEntrega().restante)}. Después de esa hora, la entrega pasa al miércoles siguiente.</span></div>
     <div class="pago-nota">💵 El pago se realiza por transferencia o efectivo en el momento de la entrega</div>
     <div class="field"><label>Observaciones (opcional)</label>
@@ -1525,7 +1545,7 @@ async function enviarPedido(reintento){
   const sinMail=document.getElementById('ped-email-sinmail').checked;
   const emailCli=sinMail?'':document.getElementById('ped-email').value.trim();
   if(!sinMail&&!emailOk(emailCli)){
-    alertDiv.innerHTML='<div class="alert alert-err">Ingresá un email válido o marcá "El cliente no tiene email".</div>';
+    alertDiv.innerHTML='<div class="alert alert-err">Ingresá un email válido o marcá "No tengo email".</div>';
     btn.disabled=false;btn.innerHTML='Enviar pedido 📧';return;
   }
   if(emailCli!==clienteData.email){clienteData.email=emailCli;guardarCliente();}
@@ -1537,7 +1557,7 @@ async function enviarPedido(reintento){
     catalogo: location.pathname.split('/').pop() || 'index.html',
     cliente:{codigo:clienteData.codigo,razon:clienteData.razon,direccion:clienteData.direccion,
              telefono:clienteData.telefono,email:emailCli,token:clienteData.token||''},
-    obs:'ENTREGA: '+ent.txt+(obs?' | '+obs:''),
+    obs,
     entrega:ent.iso,
     items: items.map(({producto:p,cantidad,variante:v})=>({
       codigo:p.codigo, ean:p.ean||'', marca:p.marca||'', linea:p.linea||'',
@@ -1574,7 +1594,7 @@ async function enviarPedido(reintento){
         codigo:clienteData.codigo, razon:clienteData.razon, direccion:clienteData.direccion,
         telefono:clienteData.telefono, email:clienteData.email||'', items:items.map(({producto:p,cantidad,variante:v})=>
           ({codigo:p.codigo,descripcion:p.descripcion+(v?` — ${VARIANTES[p.codigo].etiqueta} ${textoVariante(v)}`:''),cantidad,precio:p.precio})),
-        total, obs, fecha, nro:data.pedido, entrega:(data.entregaTxt||ent.txt)
+        total, obs, fecha, nro:data.pedido, entrega:(data.entrega||data.entregaTxt||ent.txt)
       };
       document.getElementById('mp-body').innerHTML=`
         <div style="text-align:center;padding:20px 0">
