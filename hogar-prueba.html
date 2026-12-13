@@ -298,6 +298,11 @@ input,select{font-family:inherit;font-size:14px}
 }
 #vendedor-badge{display:none!important}
 </style>
+<style>
+.ciclo-bar{background:#E7F5EC;color:#05603A;border-bottom:1px solid #B7E1C6;text-align:center;font-size:13px;padding:7px 12px}
+.ciclo-bar.urgente{background:#FEF3F2;color:#B42318;border-bottom-color:#FDA29B}
+.ped-entrega{background:#E7F5EC;color:#05603A;border:1px solid #B7E1C6;border-radius:8px;padding:10px 12px;margin:10px 0;font-size:14px}
+</style>
 </head>
 <body>
 
@@ -339,6 +344,7 @@ input,select{font-family:inherit;font-size:14px}
     <span class="filter-count" id="filter-count"></span>
   </div>
 </header>
+<div class="ciclo-bar" id="ciclo-bar"></div>
 <div class="minimo-bar" id="minimo-bar"></div>
 
 <div class="layout">
@@ -428,6 +434,41 @@ input,select{font-family:inherit;font-size:14px}
   </div>
 </div>
 
+<script>
+/* Ciclo semanal de pedidos. Hora de Argentina (UTC-3, sin horario de verano).
+   Cierre: domingo 23:59:59. Entrega: miércoles siguiente al cierre (cierre + 3 días).
+   Lo que se muestra acá es informativo; la fecha definitiva la fija la central con su propio reloj. */
+const CICLO={ pausa:false, textoPausa:'Por el momento no estamos tomando pedidos. ¡Volvemos pronto!' };
+const _AR=-3*3600*1000, _DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+function cicloEntrega(ahoraMs){
+  const t=(ahoraMs===undefined?Date.now():ahoraMs);
+  const n=new Date(t+_AR), hasta=(7-n.getUTCDay())%7;
+  const y=n.getUTCFullYear(), m=n.getUTCMonth(), d=n.getUTCDate()+hasta;
+  const cierre=Date.UTC(y,m,d,23,59,59,999)-_AR;
+  const e=new Date(Date.UTC(y,m,d+3));
+  const dd=String(e.getUTCDate()).padStart(2,'0'), mm=String(e.getUTCMonth()+1).padStart(2,'0');
+  return { cierre, restante:cierre-t, iso:e.getUTCFullYear()+'-'+mm+'-'+dd,
+           txt:_DIAS[e.getUTCDay()]+' '+dd+'/'+mm };
+}
+function cicloRestanteTxt(ms){
+  const s=Math.max(0,Math.floor(ms/1000)), d=Math.floor(s/86400), h=Math.floor(s%86400/3600),
+        mi=Math.floor(s%3600/60), se=s%60;
+  if(d>0) return d+' d '+h+' h '+mi+' min';
+  if(h>0) return h+' h '+mi+' min';
+  return mi+' min '+String(se).padStart(2,'0')+' s';
+}
+function cicloBarraHtml(){
+  if(CICLO.pausa) return '⏸️ '+CICLO.textoPausa;
+  const c=cicloEntrega();
+  return '📦 Pedidos hasta el <b>domingo 23:59</b> → entrega el <b>'+c.txt+'</b> · ⏳ cierra en <b>'+cicloRestanteTxt(c.restante)+'</b>';
+}
+function cicloActualizar(){
+  const b=document.getElementById('ciclo-bar'); if(!b) return;
+  b.innerHTML=cicloBarraHtml();
+  b.classList.toggle('urgente', !CICLO.pausa && cicloEntrega().restante<6*3600*1000);
+}
+window.addEventListener('DOMContentLoaded',function(){ cicloActualizar(); setInterval(cicloActualizar,1000); });
+</script>
 <script>
 /* VERSIÓN DE PRUEBA: ningún pedido ni alta sale a la central; todo se simula acá. */
 (function(){
@@ -1392,8 +1433,9 @@ async function abrirModalPedido(){
         <input type="checkbox" id="ped-email-sinmail" style="width:auto" ${clienteData.email?'':'checked'}
           onchange="document.getElementById('ped-email').disabled=this.checked;if(this.checked)document.getElementById('ped-email').value=''">
         El cliente no tiene email</label>
+    <div class="ped-entrega" id="ped-entrega">${(window._entregaMostrada=cicloEntrega().iso,"")}📦 <b>Entrega: ${cicloEntrega().txt}</b><br><span style="font-size:12px">Cierra en ${cicloRestanteTxt(cicloEntrega().restante)} (domingo 23:59). Después de esa hora, la entrega pasa al miércoles siguiente.</span></div>
     <div class="field"><label>Observaciones (opcional)</label>
-      <textarea id="obs" placeholder="Fecha de entrega preferida, instrucciones especiales..."></textarea></div>
+      <textarea id="obs" placeholder="Indicaciones para la entrega (portón, referencia, horario)..."></textarea></div>
     <div id="ped-alert"></div>
     <button class="btn-primary" id="btn-enviar" onclick="enviarPedido()">Enviar pedido 📧</button>`;
   abrirModal('modal-pedido');
@@ -1409,7 +1451,17 @@ async function enviarPedido(reintento){
   }
   const items=Object.values(carrito);
   const total=items.reduce((s,i)=>s+i.producto.precio*i.cantidad,0);
-  const obs=document.getElementById('obs').value;
+  const ent=cicloEntrega();
+  if(CICLO.pausa){ alertDiv.innerHTML='<div class="alert alert-err">'+CICLO.textoPausa+'</div>'; return; }
+  if(window._entregaMostrada && window._entregaMostrada!==ent.iso){
+    window._entregaMostrada=ent.iso;
+    const box=document.getElementById('ped-entrega');
+    if(box) box.innerHTML='📦 <b>Entrega: '+ent.txt+'</b>';
+    alertDiv.innerHTML='<div class="alert alert-err">Se pasó el horario de cierre mientras armabas el pedido: ahora se entrega el <b>'+ent.txt+'</b>. Tocá "Enviar pedido" otra vez para confirmar.</div>';
+    return;
+  }
+  const obsUsuario=document.getElementById('obs').value;
+  const obs=obsUsuario;
   if(total<MINIMO_COMPRA){
     alertDiv.innerHTML='<div class="alert alert-err">La compra mínima es '+fmt(MINIMO_COMPRA)+'. Te faltan '+fmt(MINIMO_COMPRA-total)+'.</div>';
     return;
@@ -1431,7 +1483,8 @@ async function enviarPedido(reintento){
     catalogo: location.pathname.split('/').pop() || 'index.html',
     cliente:{codigo:clienteData.codigo,razon:clienteData.razon,direccion:clienteData.direccion,
              telefono:clienteData.telefono,email:emailCli,token:clienteData.token||''},
-    obs,
+    obs:'ENTREGA: '+ent.txt+(obs?' | '+obs:''),
+    entrega:ent.iso,
     items: items.map(({producto:p,cantidad,variante:v})=>({
       codigo:p.codigo, ean:p.ean||'', marca:p.marca||'', linea:p.linea||'',
       descripcion:p.descripcion, uniCaja:p.uni_caja||'', precio:p.precio, cantidad,
@@ -1467,12 +1520,13 @@ async function enviarPedido(reintento){
         codigo:clienteData.codigo, razon:clienteData.razon, direccion:clienteData.direccion,
         telefono:clienteData.telefono, email:clienteData.email||'', items:items.map(({producto:p,cantidad,variante:v})=>
           ({codigo:p.codigo,descripcion:p.descripcion+(v?` — ${VARIANTES[p.codigo].etiqueta} ${textoVariante(v)}`:''),cantidad,precio:p.precio})),
-        total, obs, fecha, nro:data.pedido
+        total, obs, fecha, nro:data.pedido, entrega:(data.entregaTxt||ent.txt)
       };
       document.getElementById('mp-body').innerHTML=`
         <div style="text-align:center;padding:20px 0">
           <div style="font-size:52px;margin-bottom:12px">✅</div>
           <h3 style="color:var(--green);font-size:19px;margin-bottom:8px">¡Pedido enviado!</h3>
+          <p style="font-size:15px;margin-bottom:10px">📦 <b>Entrega: ${escH(ultimoPedido.entrega)}</b></p>
           <p style="color:var(--g5);font-size:13px;margin-bottom:16px">
             Pedido <strong>${escH(data.pedido)}</strong>. ${emailCli
               ? `Te enviamos el detalle en PDF a <strong>${escH(emailCli)}</strong> y te contactamos para coordinar la entrega.`
@@ -1529,7 +1583,7 @@ function compartirWhatsApp(){
   const txt=`*Pedido S&MART ${p.nro||''}*\n${p.razon}\n\n`+
     p.items.map(i=>`• ${i.cantidad} x ${i.descripcion} (#${i.codigo}) — ${fmt(i.precio*i.cantidad)}`).join('\n')+
     `\n\n*Total estimado: ${fmt(p.total)}*`+(p.obs?`\nObs.: ${p.obs}`:'')+
-    `\n\nTe contactamos para coordinar la entrega.`;
+    `\n\n📦 Entrega: ${p.entrega||''}. Te contactamos para coordinar.`;
   window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
 }
 
@@ -1569,6 +1623,7 @@ function guardarComprobantePDF(){
       <tbody>${filas}</tbody>
     </table>
     <div class="cp-total">TOTAL ESTIMADO: ${fmt(p.total)}</div>
+    ${p.entrega?`<div class="cp-datos" style="margin-top:10px"><strong>Entrega:</strong> ${escH(p.entrega)}</div>`:''}
     ${p.obs?`<div class="cp-datos" style="margin-top:10px"><strong>Observaciones:</strong> ${escH(p.obs)}</div>`:''}
     <div style="margin-top:20px;font-size:11px;color:#98A2B3">
       Este es un comprobante de solicitud de pedido, sujeto a confirmación. No es una factura.</div>`;
