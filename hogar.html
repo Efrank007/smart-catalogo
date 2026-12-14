@@ -367,6 +367,8 @@ body{font-family:'Nunito','Trebuchet MS','Segoe UI',sans-serif}
 #mc-body .mzlote span{color:#9AA3B8;font-size:14px;white-space:nowrap}
 #mc-body .mzlote input{border:none!important;box-shadow:none!important;outline:none;width:64px;padding:10px 4px;font-size:14px;font-weight:700;text-transform:uppercase;background:transparent;text-align:center}
 select#nw-barrio,select#ed-barrio{width:100%;padding:10px 12px;border:1px solid #C9CFE8;border-radius:10px;font-size:14px;background:#fff;color:#1D2433}
+.ciclo-bar{display:none!important}
+.ped-entrega{background:#EEF1FB;color:#2E3A7A;border:1px solid #C9CFE8;font-weight:700;font-size:15px}
 </style>
 </head>
 <body>
@@ -1487,7 +1489,7 @@ async function abrirModalPedido(){
         <input type="checkbox" id="ped-email-sinmail" style="width:auto" ${clienteData.email?'':'checked'}
           onchange="document.getElementById('ped-email').disabled=this.checked;if(this.checked)document.getElementById('ped-email').value=''">
         No tengo email</label>
-    <div class="ped-entrega" id="ped-entrega">${(window._entregaMostrada=cicloEntrega().iso,"")}📦 <b>Entrega: ${cicloEntrega().txt}</b><br><span style="font-size:12px">Los pedidos realizados hasta el domingo 23:59 se entregan ese día. Cierra en ${cicloRestanteTxt(cicloEntrega().restante)}. Después de esa hora, la entrega pasa al miércoles siguiente.</span></div>
+    <div class="ped-entrega" id="ped-entrega">${(window._entregaMostrada=cicloEntrega().iso,"")}📦 <b>Entrega: ${cicloEntrega().txt}</b></div>
     <div class="pago-nota">💵 El pago se realiza por transferencia o efectivo en el momento de la entrega</div>
     <div class="field"><label>Observaciones (opcional)</label>
       <textarea id="obs" placeholder="Indicaciones para la entrega (portón, referencia, horario)..."></textarea></div>
