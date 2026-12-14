@@ -369,6 +369,16 @@ body{font-family:'Nunito','Trebuchet MS','Segoe UI',sans-serif}
 select#nw-barrio,select#ed-barrio{width:100%;padding:10px 12px;border:1px solid #C9CFE8;border-radius:10px;font-size:14px;background:#fff;color:#1D2433}
 .ciclo-bar{display:none!important}
 .ped-entrega{background:#EEF1FB;color:#2E3A7A;border:1px solid #C9CFE8;font-weight:700;font-size:15px}
+
+.min-pop{position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:4000;display:flex;align-items:center;justify-content:center;padding:20px;animation:mpIn .15s ease-out}
+@keyframes mpIn{from{opacity:0}to{opacity:1}}
+.min-pop-card{background:#fff;border-radius:18px;max-width:340px;width:100%;padding:24px 22px;text-align:center;box-shadow:0 18px 50px rgba(15,23,42,.35)}
+.min-pop-ico{font-size:44px;line-height:1}
+.min-pop-card h3{color:#2E3A7A;font-size:19px;margin:10px 0 6px}
+.min-pop-card p{color:#475467;font-size:14px;line-height:1.45;margin-bottom:16px}
+.min-pop-card button{margin-top:8px}
+.ofertas-aviso{background:#FFF1EC;border:1px solid #F4B9A8;color:#8A3B22;border-radius:10px;padding:8px 12px;margin-bottom:8px;font-size:13px}
+.ofertas-aviso button{margin-left:6px;background:#2563EB;color:#fff;border:none;border-radius:20px;padding:4px 12px;font-weight:700;font-size:12px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -750,6 +760,7 @@ const OFERTAS = new Set(OFERTAS_LISTA.map(String));
 let soloOfertas = false;
 function cintaOferta(cod){ return OFERTAS.has(String(cod)) ? '<div class="ribbon-wrap"><span class="ribbon-oferta">OFERTA</span></div>' : ''; }
 function toggleOfertas(){ soloOfertas=!soloOfertas; filtrar(); }
+function verTodos(){ soloOfertas=false; filtrar(); }
 function totalCarrito(){ return Object.values(carrito).reduce((s,i)=>s+i.producto.precio*i.cantidad,0); }
 function textoMinimoBarra(){ return '🚚 <b>Envío gratis</b> · 🛒 Compra mínima: <b>'+fmt(MINIMO_COMPRA)+'</b>'; }
 function actualizarMinimo(total){
@@ -765,7 +776,18 @@ function actualizarMinimo(total){
     el.className='sb-min ok'; el.innerHTML='✓ Superaste la compra mínima de '+fmt(MINIMO_COMPRA)+' · 🚚 Envío gratis';
     btn.disabled=false;
   }
+  // Aviso (pop) la primera vez que se cruza el mínimo; no al cargar la página con el carrito ya armado
+  if(window._minPrev!==undefined && window._minPrev<MINIMO_COMPRA && total>=MINIMO_COMPRA) minPop();
+  window._minPrev=total;
 }
+function minPop(){
+  if(document.getElementById('min-pop')) return;
+  const d=document.createElement('div'); d.id='min-pop'; d.className='min-pop';
+  d.innerHTML='<div class="min-pop-card"><div class="min-pop-ico">🎉</div><h3>¡Llegaste al mínimo de compra!</h3><p>Tenés <b>envío gratis</b> en tu pedido.<br>Podés seguir agregando productos o confirmar ahora.</p><button class="btn-primary" onclick="cerrarMinPop()">Seguir comprando</button><button class="btn-secondary" onclick="cerrarMinPop();abrirModalPedido()">Confirmar pedido →</button></div>';
+  d.addEventListener('click',function(e){ if(e.target===d) cerrarMinPop(); });
+  document.body.appendChild(d);
+}
+function cerrarMinPop(){ const d=document.getElementById('min-pop'); if(d) d.remove(); }
 
 // ── ESTADO ─────────────────────────────────────────
 let carrito = {};
@@ -867,7 +889,12 @@ function filtrar() {
   if (linea) partes.push(linea);
   if (soloOfertas) partes.push('Ofertas');
   if (q) partes.push(`"${escH(q)}"`);
+  const noRes=document.getElementById('no-res');
+  if(noRes) noRes.innerHTML = soloOfertas
+    ? '<div class="no-results-ico">🏷️</div><p>No hay <b>ofertas</b> que coincidan con tu búsqueda.</p><button class="btn-primary" style="max-width:320px;margin:10px auto 0" onclick="verTodos()">Buscar en todos los productos</button>'
+    : '<div class="no-results-ico">🔎</div><p>No se encontraron productos para tu búsqueda.</p>';
   document.getElementById('meta').innerHTML =
+    (soloOfertas ? '<div class="ofertas-aviso">🏷️ Estás viendo <b>solo las ofertas</b>. <button onclick="verTodos()">Ver todos los productos</button></div>' : '')+
     `<strong>${lista.length}</strong> producto${lista.length!==1?'s':''}`+
     (partes.length ? ` · ${partes.join(' › ')}` : ' · Catálogo completo')+
     ` &nbsp;·&nbsp; Lista: ${CFG.FECHA_LISTA}`;
