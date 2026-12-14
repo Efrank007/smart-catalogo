@@ -373,7 +373,7 @@ select#nw-barrio,select#ed-barrio{width:100%;padding:10px 12px;border:1px solid 
     <button class="vendedor-badge" id="vendedor-badge" onclick="abrirModalVendedor()"></button>
     <div class="hdr-search">
       <span class="search-ico">🔍</span>
-      <input type="text" id="search" placeholder="Buscar por nombre, código o EAN..." oninput="filtrarPronto()">
+      <input type="text" id="search" placeholder="Buscar por nombre o código..." oninput="filtrarPronto()">
     </div>
     <div class="hdr-actions">
       <button class="btn-id" id="btn-id" onclick="abrirModalCliente()">
@@ -874,7 +874,6 @@ function filtrar() {
   if (q) lista = lista.filter(p =>
     sinAcentos(p.descripcion).includes(q) ||
     p.codigo.toString().includes(q) ||
-    (p.ean && p.ean.includes(q)) ||
     (VARIANTES[p.codigo] && VARIANTES[p.codigo].opciones.some(o =>
       sinAcentos(o.n+' '+o.nombre).includes(q) || o.cod.includes(q)))
   );
