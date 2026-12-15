@@ -387,6 +387,9 @@ select#nw-barrio,select#ed-barrio{width:100%;padding:10px 12px;border:1px solid 
 #mc-body .cnlote .in-calle{text-transform:none}
 .campo-dup{border-color:#D92D20!important;box-shadow:0 0 0 3px rgba(217,45,32,.15)!important;background:#FEF3F2!important}
 .dup-msg{color:#B42318;font-size:12px;font-weight:700;margin-top:4px}
+.ped-dir{margin-top:10px;background:#EEF1FB;border:1.5px solid #2563EB;border-radius:10px;padding:10px 12px;color:#2E3A7A;line-height:1.45;text-align:left}
+.ped-dir-t{font-size:12px;font-weight:700;color:#2563EB;text-transform:uppercase;letter-spacing:.4px}
+.ped-dir-v{font-weight:800;font-size:15px;margin-top:2px}
 .btn-id{background:#fff!important;color:#3F4DA0!important;border:1.5px solid #fff!important;font-weight:800!important;box-shadow:0 2px 8px rgba(30,40,100,.25)}
 .btn-id:hover,.btn-id.logged{background:#EEF1FB!important;color:#2E3A7A!important}
 .ribbon-wrap{width:96px!important;height:96px!important}
@@ -1416,6 +1419,10 @@ function altaRestaurar(coincide){
   if(/email/.test(c)){const f=marcar('nw-email','Este email ya está registrado. Corregilo si te equivocaste.');if(!foco)foco=f;}
   if(foco){foco.scrollIntoView({block:'center'});foco.focus();}
 }
+function dirEntregaTxt(d){const o=dirParse(d);if(!o.barrio&&!o.calle&&!o.mz)return String(d||'');
+  const p=[];if(o.barrio)p.push('Barrio '+(o.barrio==='__otro'?o.otro:o.barrio));
+  if(o.calle)p.push(o.calle+(o.num?' '+o.num:''));
+  if(o.mz)p.push('Manzana '+o.mz+' y Lote '+o.lt);return p.join(' · ');}
 function mostrarFormDatos(conservar,coincide){
   document.getElementById('mc-title').textContent='Cliente nuevo';
   document.getElementById('mc-body').innerHTML=`
@@ -1544,7 +1551,10 @@ async function abrirModalPedido(){
       <div style="font-size:13px;color:var(--g5)">Pedido de</div>
       <div style="font-size:17px;font-weight:700;color:var(--navy)">${escH(clienteData.razon)}</div>
       <div style="font-size:12px;color:var(--g4);margin-top:2px">
-        Código: <strong>${escH(clienteData.codigo)}</strong> · ${escH(clienteData.direccion)}</div>
+        Cliente: <strong>${escH(clienteData.codigo)}</strong></div>
+      <div class="ped-dir">
+        <div class="ped-dir-t">📍 Tu pedido se entregará en</div>
+        <div class="ped-dir-v">${escH(dirEntregaTxt(clienteData.direccion))}</div></div>
     </div>
     <div style="margin-bottom:14px">
       <div style="font-size:11px;font-weight:600;color:var(--g5);text-transform:uppercase;
