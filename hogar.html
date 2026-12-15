@@ -385,6 +385,8 @@ select#nw-barrio,select#ed-barrio{width:100%;padding:10px 12px;border:1px solid 
 .dir-ayuda{font-size:12px;color:#667085;margin:-4px 0 10px}
 #nw-otro,#ed-otro{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #C9CFE8;border-radius:10px;font-size:14px}
 #mc-body .cnlote .in-calle{text-transform:none}
+.campo-dup{border-color:#D92D20!important;box-shadow:0 0 0 3px rgba(217,45,32,.15)!important;background:#FEF3F2!important}
+.dup-msg{color:#B42318;font-size:12px;font-weight:700;margin-top:4px}
 .btn-id{background:#fff!important;color:#3F4DA0!important;border:1.5px solid #fff!important;font-weight:800!important;box-shadow:0 2px 8px rgba(30,40,100,.25)}
 .btn-id:hover,.btn-id.logged{background:#EEF1FB!important;color:#2E3A7A!important}
 .ribbon-wrap{width:96px!important;height:96px!important}
@@ -1398,7 +1400,23 @@ function dirLeer(p){const b=barrioVal(p);const cv=document.getElementById(p+'-ca
   if(!cn&&!ml)return{err:'Indicá calle y número, o manzana y lote.'};
   return{dir:[b,cn,ml].filter(Boolean).join(' · ')};}
 
-function mostrarFormDatos(){
+const _ALTA_IDS=['nw-razon','nw-barrio','nw-otro','nw-calle','nw-num','nw-mz','nw-lt','nw-tel','nw-email'];
+let ALTA_DRAFT=null;
+function altaGuardar(){const o={};_ALTA_IDS.forEach(i=>{const e=document.getElementById(i);if(e)o[i]=e.value;});const c=document.getElementById('nw-email-sinmail');o.sinmail=!!(c&&c.checked);ALTA_DRAFT=o;}
+function altaRestaurar(coincide){
+  const o=ALTA_DRAFT;if(!o)return;
+  _ALTA_IDS.forEach(i=>{const e=document.getElementById(i);if(e&&o[i]!==undefined)e.value=o[i];});
+  barrioOtroToggle('nw');
+  if(o.sinmail){const c=document.getElementById('nw-email-sinmail');c.checked=true;document.getElementById('nw-email').disabled=true;}
+  const c=String(coincide||'');
+  const marcar=(id,msg)=>{const e=document.getElementById(id);if(!e)return;e.classList.add('campo-dup');
+    const h=document.createElement('div');h.className='dup-msg';h.textContent=msg;e.parentNode.appendChild(h);return e;};
+  let foco=null;
+  if(/tel/.test(c)) foco=marcar('nw-tel','Este teléfono ya está registrado. Corregilo si te equivocaste.');
+  if(/email/.test(c)){const f=marcar('nw-email','Este email ya está registrado. Corregilo si te equivocaste.');if(!foco)foco=f;}
+  if(foco){foco.scrollIntoView({block:'center'});foco.focus();}
+}
+function mostrarFormDatos(conservar,coincide){
   document.getElementById('mc-title').textContent='Cliente nuevo';
   document.getElementById('mc-body').innerHTML=`
     <div class="field"><label>Nombre y apellido *</label>
@@ -1416,6 +1434,7 @@ function mostrarFormDatos(){
     <div id="form-alert"></div>
     <button class="btn-primary" id="btn-reg" onclick="registrar()">Registrarme y empezar a pedir →</button>
     <button class="btn-secondary" onclick="abrirModalCliente()">← Volver</button>`;
+  if(conservar) altaRestaurar(coincide); else ALTA_DRAFT=null;
 }
 
 async function registrar(){
@@ -1432,6 +1451,7 @@ async function registrar(){
   if(!sinMail&&!emailOk(email)){
     al.innerHTML='<div class="alert alert-err">Ingresá un email válido o marcá "No tengo email".</div>';return;
   }
+  altaGuardar();
   const btn=document.getElementById('btn-reg');
   btn.disabled=true;btn.innerHTML='<span class="spinner"></span>Registrando...';
   try{
@@ -1448,7 +1468,7 @@ async function registrar(){
         <p style="font-size:13px;color:var(--g5);margin-bottom:12px">
           Si sos vos, identificate con tu código (o email) y tu teléfono. Si no lo recordás, pedile ayuda a tu cuenta.</p>
         <button class="btn-primary" onclick="formIdentificar('',${escH(JSON.stringify(email||''))})">Identificarme</button>
-        <button class="btn-secondary" style="margin-top:8px" onclick="mostrarFormDatos()">← Volver y corregir los datos</button>`;
+        <button class="btn-secondary" style="margin-top:8px" onclick="mostrarFormDatos(true,${escH(JSON.stringify(d.coincide||''))})">← Volver y corregir los datos</button>`;
       return;
     }
     if(d.existente){
@@ -1464,7 +1484,7 @@ async function registrar(){
         </div>
         <button class="btn-primary" onclick="ingresarCliente(CLIENTE_EXISTENTE,'✓ Cliente: '+CLIENTE_EXISTENTE.razon)">
           Continuar como este cliente</button>
-        <button class="btn-secondary" style="margin-top:8px" onclick="mostrarFormDatos()">← Volver y corregir los datos</button>`;
+        <button class="btn-secondary" style="margin-top:8px" onclick="mostrarFormDatos(true,${escH(JSON.stringify(d.coincide||''))})">← Volver y corregir los datos</button>`;
       return;
     }else{
       ingresarCliente(d.cliente,'✓ Bienvenido '+razon.split(' ')[0]+'! Código: '+d.cliente.codigo);
