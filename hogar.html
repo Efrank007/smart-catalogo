@@ -379,6 +379,12 @@ select#nw-barrio,select#ed-barrio{width:100%;padding:10px 12px;border:1px solid 
 .min-pop-card button{margin-top:8px}
 .ofertas-aviso{background:#FFF1EC;border:1px solid #F4B9A8;color:#8A3B22;border-radius:10px;padding:8px 12px;margin-bottom:8px;font-size:13px}
 .ofertas-aviso button{margin-left:6px;background:#2563EB;color:#fff;border:none;border-radius:20px;padding:4px 12px;font-weight:700;font-size:12px;cursor:pointer}
+
+.cnlote .in-calle{width:100%!important;text-align:left!important;text-transform:none!important;flex:1;min-width:0}
+.cnlote .in-num{width:64px!important}
+.dir-ayuda{font-size:12px;color:#667085;margin:-4px 0 10px}
+#nw-otro,#ed-otro{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #C9CFE8;border-radius:10px;font-size:14px}
+#mc-body .cnlote .in-calle{text-transform:none}
 .btn-id{background:#fff!important;color:#3F4DA0!important;border:1.5px solid #fff!important;font-weight:800!important;box-shadow:0 2px 8px rgba(30,40,100,.25)}
 .btn-id:hover,.btn-id.logged{background:#EEF1FB!important;color:#2E3A7A!important}
 .ribbon-wrap{width:96px!important;height:96px!important}
@@ -1277,10 +1283,7 @@ function abrirModalCliente(){
       </div>
       <div class="field"><label>Nombre y apellido</label>
         <input id="ed-razon" value="${escH(clienteData.razon)}"></div>
-      <div class="field"><label>Barrio</label>
-        <select id="ed-barrio">${barrioOpts(dirParse(clienteData.direccion).barrio)}</select></div>
-      <div class="field"><label>Manzana y Lote</label>
-        ${mzLoteHtml('ed',escH(mlParse(dirParse(clienteData.direccion).mz).mz),escH(mlParse(dirParse(clienteData.direccion).mz).lt))}</div>
+      ${dirFormHtml('ed',dirParse(clienteData.direccion))}
       <div class="field"><label>Teléfono / WhatsApp</label>
         <input id="ed-tel" value="${escH(clienteData.telefono)}"></div>
       <div class="field"><label>Email (te enviamos el pedido en PDF)</label>
@@ -1367,22 +1370,40 @@ async function buscarCliente(){
 
 
 const BARRIOS = ["Causana", "Estación del Carmen", "La Arbolada", "Las Cañitas", "Tejas 4", "Valle del Golf"];
-function barrioOpts(sel){return '<option value="">Elegí tu barrio…</option>'+BARRIOS.map(b=>'<option value="'+b+'"'+(b===sel?' selected':'')+'>'+b+'</option>').join('');}
-function dirParse(d){d=String(d||'');for(const b of BARRIOS){if(d.indexOf(b+' · ')===0)return{barrio:b,mz:d.slice(b.length+3)};}return{barrio:'',mz:d};}
+function barrioOpts(sel){return '<option value="">Elegí tu barrio…</option>'+BARRIOS.map(b=>'<option value="'+b+'"'+(b===sel?' selected':'')+'>'+b+'</option>').join('')+'<option value="__otro"'+(sel==='__otro'?' selected':'')+'>Otro</option>';}
+function barrioOtroToggle(p){const o=document.getElementById(p+'-barrio').value==='__otro';const w=document.getElementById(p+'-otro-w');if(w)w.style.display=o?'block':'none';}
+function barrioVal(p){const v=document.getElementById(p+'-barrio').value;return v==='__otro'?document.getElementById(p+'-otro').value.trim():v;}
 function mlJoin(mz,lt){mz=String(mz||'').trim().toUpperCase();lt=String(lt||'').trim().toUpperCase();return(mz&&lt)?('Manzana '+mz+' Lote '+lt):'';}
-function mlParse(t){const r=/Manzana\s+(.+?)\s+Lote\s+(.+)$/i.exec(String(t||''));return r?{mz:r[1],lt:r[2]}:{mz:'',lt:''};}
-function mzLoteHtml(p,mz,lt){return '<div class="mzlote"><span>Manzana</span><input id="'+p+'-mz" maxlength="6" value="'+mz+'" autocomplete="off"><span>Lote</span><input id="'+p+'-lt" maxlength="6" value="'+lt+'" autocomplete="off"></div>';}
-function dirJoin(b,m){b=String(b||'').trim();m=String(m||'').trim();return(b&&m)?(b+' · '+m):'';}
+function mlParse(t){const r=/^Manzana\s+(.+?)\s+Lote\s+(.+)$/i.exec(String(t||''));return r?{mz:r[1],lt:r[2]}:null;}
+function cnJoin(c,n){c=String(c||'').trim();n=String(n||'').trim();return(c&&n)?(c+' '+n):'';}
+function cnParse(t){const r=/^(.+?)\s+(\S+)$/.exec(String(t||''));return r?{calle:r[1],num:r[2]}:{calle:String(t||''),num:''};}
+function dirParse(d){const seg=String(d||'').split(' · ').map(x=>x.trim()).filter(Boolean);const o={barrio:'',otro:'',calle:'',num:'',mz:'',lt:''};
+  if(!seg.length)return o;
+  let i=0;if(!mlParse(seg[0])&&!(seg.length===1&&/\d/.test(seg[0])&&!BARRIOS.includes(seg[0]))){const b=seg[0];if(BARRIOS.includes(b))o.barrio=b;else{o.barrio='__otro';o.otro=b;}i=1;}
+  for(;i<seg.length;i++){const m=mlParse(seg[i]);if(m){o.mz=m.mz;o.lt=m.lt;}else{const c=cnParse(seg[i]);o.calle=c.calle;o.num=c.num;}}
+  return o;}
+function dirFormHtml(p,d){return '<div class="field"><label>Barrio *</label><select id="'+p+'-barrio" onchange="barrioOtroToggle(\''+p+'\')">'+barrioOpts(d.barrio)+'</select></div>'+
+  '<div class="field" id="'+p+'-otro-w" style="display:'+(d.barrio==='__otro'?'block':'none')+'"><label>¿Cuál? (barrio o localidad) *</label><input id="'+p+'-otro" maxlength="60" value="'+escH(d.otro)+'" placeholder="Ej: Villa Allende"></div>'+
+  '<div class="field"><label>Calle y número</label><div class="mzlote cnlote"><span>Calle</span><input class="in-calle" id="'+p+'-calle" maxlength="60" value="'+escH(d.calle)+'" autocomplete="off"><span>N°</span><input class="in-num" id="'+p+'-num" maxlength="8" value="'+escH(d.num)+'" autocomplete="off"></div></div>'+
+  '<div class="field"><label>Manzana y Lote</label><div class="mzlote"><span>Manzana</span><input id="'+p+'-mz" maxlength="6" value="'+escH(d.mz)+'" autocomplete="off"><span>Lote</span><input id="'+p+'-lt" maxlength="6" value="'+escH(d.lt)+'" autocomplete="off"></div></div>'+
+  '<div class="dir-ayuda">Completá <b>calle y número</b>, <b>manzana y lote</b>, o ambos.</div>';}
+/* devuelve {dir, err} */
+function dirLeer(p){const b=barrioVal(p);const cv=document.getElementById(p+'-calle').value.trim(),nv=document.getElementById(p+'-num').value.trim();
+  const mv=document.getElementById(p+'-mz').value.trim(),lv=document.getElementById(p+'-lt').value.trim();
+  if(!document.getElementById(p+'-barrio').value)return{err:'Elegí tu barrio (o "Otro").'};
+  if(!b)return{err:'Escribí tu barrio o localidad.'};
+  if((cv&&!nv)||(!cv&&nv))return{err:'Completá calle y número (o dejá ambos vacíos).'};
+  if((mv&&!lv)||(!mv&&lv))return{err:'Completá manzana y lote (o dejá ambos vacíos).'};
+  const cn=cnJoin(cv,nv),ml=mlJoin(mv,lv);
+  if(!cn&&!ml)return{err:'Indicá calle y número, o manzana y lote.'};
+  return{dir:[b,cn,ml].filter(Boolean).join(' · ')};}
 
 function mostrarFormDatos(){
   document.getElementById('mc-title').textContent='Cliente nuevo';
   document.getElementById('mc-body').innerHTML=`
     <div class="field"><label>Nombre y apellido *</label>
       <input id="nw-razon" placeholder="Ej: Juan Pérez"></div>
-    <div class="field"><label>Barrio *</label>
-      <select id="nw-barrio">${barrioOpts('')}</select></div>
-    <div class="field"><label>Manzana y Lote *</label>
-      ${mzLoteHtml('nw','','')}</div>
+    ${dirFormHtml('nw',dirParse(''))}
     <div class="field"><label>Teléfono / WhatsApp * (con característica)</label>
       <input id="nw-tel" placeholder="Ej: 351-1234567" type="tel">
       <span class="field-hint">Lo vas a usar junto con tu código para identificarte.</span></div>
@@ -1399,14 +1420,15 @@ function mostrarFormDatos(){
 
 async function registrar(){
   const razon=document.getElementById('nw-razon').value.trim();
-  const dir=dirJoin(document.getElementById('nw-barrio').value,mlJoin(document.getElementById('nw-mz').value,document.getElementById('nw-lt').value));
+  const dl=dirLeer('nw');const dir=dl.dir||'';
   const tel=document.getElementById('nw-tel').value.trim();
   const sinMail=document.getElementById('nw-email-sinmail').checked;
   const email=sinMail?'':document.getElementById('nw-email').value.trim();
   const al=document.getElementById('form-alert');
-  if(!razon||!dir||!tel){
-    al.innerHTML='<div class="alert alert-err">Completá los campos obligatorios (*): elegí tu barrio e indicá manzana y lote.</div>';return;
+  if(!razon||!tel){
+    al.innerHTML='<div class="alert alert-err">Completá los campos obligatorios (*).</div>';return;
   }
+  if(dl.err){al.innerHTML='<div class="alert alert-err">'+dl.err+'</div>';return;}
   if(!sinMail&&!emailOk(email)){
     al.innerHTML='<div class="alert alert-err">Ingresá un email válido o marcá "No tengo email".</div>';return;
   }
@@ -1455,14 +1477,16 @@ async function registrar(){
 
 /** Guarda primero en la central (verifica token o PIN) y recién después en el teléfono. */
 async function guardarEdicion(){
+  const dl=dirLeer('ed');
   const nuevo={...clienteData,
     razon:document.getElementById('ed-razon').value.trim(),
-    direccion:dirJoin(document.getElementById('ed-barrio').value,mlJoin(document.getElementById('ed-mz').value,document.getElementById('ed-lt').value)),
+    direccion:dl.dir||'',
     telefono:document.getElementById('ed-tel').value.trim(),
     email:document.getElementById('ed-email').value.trim()};
   const al=document.getElementById('ed-alert');
-  if(!nuevo.razon||!nuevo.direccion||!nuevo.telefono){
-    al.innerHTML='<div class="alert alert-err">Nombre, dirección y teléfono son obligatorios.</div>';return;}
+  if(!nuevo.razon||!nuevo.telefono){
+    al.innerHTML='<div class="alert alert-err">Nombre y teléfono son obligatorios.</div>';return;}
+  if(dl.err){al.innerHTML='<div class="alert alert-err">'+dl.err+'</div>';return;}
   if(nuevo.email&&!emailOk(nuevo.email)){
     al.innerHTML='<div class="alert alert-err">Ingresá un email válido o dejalo vacío.</div>';return;}
   const btn=document.getElementById('btn-ed');
